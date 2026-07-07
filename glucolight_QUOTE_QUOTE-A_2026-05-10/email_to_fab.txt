@@ -1,0 +1,44 @@
+Subject: GlucoLight Patch V1 — Quote Package (Rev QUOTE-A)
+
+Hello,
+
+Thank you for the request. I'm attaching our quote-stage package for
+the GlucoLight Patch V1 board.
+
+Please note that this is the **mechanical envelope only** — the PCB
+layout is still in progress and a complete production package will
+follow. I'm sending this now to give you what you need for budgetary
+quotation. The package contains:
+
+- Board outline (Gerber): 35 mm x 45 mm rounded rectangle
+- Non-plated mounting hole drill (Excellon): 4 x M2
+- Mechanical callouts (Gerber)
+- Fab notes with proposed stackup, finish, and complexity estimate
+
+For quotation purposes, please assume:
+- 4-layer FR-4, Tg >= 150 C, 1.0 mm finished thickness
+- 1 oz outer copper, 0.5 oz inner
+- ENIG surface finish
+- Black soldermask, white silkscreen
+- IPC Class 2
+- Quantity: 5 pieces (engineering build), PCB + PCBA
+- Approximate complexity: ~120 components, ~600 joints,
+  one fine-pitch WQFN-40, one aQFN-73, no BGAs
+
+Please quote:
+1. Bare PCB (5 pieces)
+2. PCBA assembly (5 pieces) — we will provide BOM and parts on
+   release of full design package
+3. Production stencil (framework, polyimide)
+4. Lead time for PCB-only and for PCB+PCBA
+5. Any DFM concerns from the outline / stackup that we should
+   address before final layout submission
+
+We anticipate sending the complete production package within
+approximately 3–4 weeks. Please confirm whether the proposed
+stackup and finish are within your standard offerings, or if you
+recommend alternatives that would reduce cost or lead time.
+
+Best regards,
+[Your name]
+GlucoLight, Inc.

@@ -1,0 +1,18 @@
+M48
+;HEADER
+; GlucoLight Patch V1 - QUOTE-A - 2026-05-10
+; Non-plated through-hole (NPTH) drill file
+; Mounting holes only - signal/via drills NOT included
+METRIC,TZ
+FMAT,2
+T1C2.200
+%
+G90
+G05
+T1
+X004000Y004000
+X031000Y004000
+X004000Y041000
+X031000Y041000
+T0
+M30
