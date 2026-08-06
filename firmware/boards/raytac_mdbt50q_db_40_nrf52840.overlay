@@ -1,8 +1,288 @@
+/*
+ * Pin assignment for the application.
+ *
+ * Each group drives two pins that are controlled independently: the "a" pin
+ * and the "b" pin. All a pins share one set of PWM settings, all b pins share
+ * another, so the two sides can run at different frequencies and duty cycles.
+ *
+ *   group   a pin           b pin
+ *   1       P0.06 pwm0 ch0  P0.15 pwm2 ch0
+ *   2       P0.08 pwm0 ch1  P0.17 pwm2 ch1
+ *   3       P1.08 pwm0 ch2  P0.20 pwm2 ch2
+ *   4       P0.14 pwm0 ch3  P0.24 pwm2 ch3
+ *   5       P0.13 pwm1 ch0  P0.25 pwm3 ch0
+ *   6       P0.16 pwm1 ch1  P0.26 pwm3 ch1
+ *
+ * A PWM instance has four channels sharing one counter, so six pins per side
+ * needs two instances per side. pwm0+pwm1 carry the a side and pwm2+pwm3 the
+ * b side; the firmware programs the paired instances identically, which is
+ * what keeps a side coherent. All four instances of the nRF52840 are in use.
+ *
+ * P1.15 is driven high by the application as plain GPIO.
+ * P0.22 is the status LED. P0.02 is the analog input.
+ * P0.19 is the session button.
+ * P0.04 and P0.05 are the TMP117 I2C bus.
+ *
+ * Board peripherals claiming any of these pins are remapped or disabled
+ * below so no driver configures or drives them:
+ *
+ *   P0.06, P0.08          uart0 TX/RX  -> console moved to RTT (see prj.conf)
+ *   P0.13, P0.14, P0.15   pwm0 out0-2 (remapped below), led0/led1/led2
+ *   P0.17, P0.20, P0.22   qspi CSN/IO0/IO2
+ *   P0.19                 qspi SCK / spi2 SCK
+ *   P0.26                 i2c0 SDA  -> i2c0 remapped to P0.04/P0.05
+ *   P1.08                 spi1 MISO
+ *   P0.24, P0.25          button2/button3 pull-ups
+ */
+
+#include <zephyr/dt-bindings/adc/adc.h>
+#include <zephyr/dt-bindings/adc/nrf-saadc.h>
+#include <zephyr/dt-bindings/i2c/i2c.h>
+
+/ {
+	zephyr,user {
+		/* Analog input on P0.02 (SAADC AIN0). */
+		io-channels = <&adc 0>;
+
+		/*
+		 * Session button on P0.19, idle high and pulled low when
+		 * pressed. The internal pull-up is enabled as well so the pin
+		 * still reads correctly if the external one is absent.
+		 * P0.19 is qspi SCK / spi2 SCK on this board; both are
+		 * disabled below.
+		 */
+		session-gpios = <&gpio0 19 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+
+		/* Driven high only while a session is running. */
+		enable-gpios = <&gpio1 15 GPIO_ACTIVE_HIGH>;
+	};
+
+	chosen {
+		/delete-property/ zephyr,console;
+		/delete-property/ zephyr,shell-uart;
+		/delete-property/ zephyr,uart-mcumgr;
+		/delete-property/ zephyr,bt-mon-uart;
+		/delete-property/ zephyr,bt-c2h-uart;
+	};
+
+	/* led_0 is remapped below and kept as the status LED; the other two sit
+	 * on P0.14/P0.15, which are group PWM outputs.
+	 */
+	leds {
+		/delete-node/ led_1;
+		/delete-node/ led_2;
+	};
+
+	/* button_2/button_3 sit on P0.24/P0.25, which are group PWM outputs. */
+	buttons {
+		/delete-node/ button_2;
+		/delete-node/ button_3;
+	};
+
+	/* Board PWM LED node assumes the default pwm0 pin mapping, which is
+	 * replaced below. The application drives the channels directly.
+	 */
+	/delete-node/ pwmleds;
+
+	aliases {
+		/delete-property/ led1;
+		/delete-property/ led2;
+		/delete-property/ sw2;
+		/delete-property/ sw3;
+		/delete-property/ pwm-led0;
+	};
+};
+
+/* Status LED, moved off P0.13 (a group PWM output) to P0.22. */
 &led0 {
 	gpios = <&gpio0 22 GPIO_ACTIVE_HIGH>;
 };
 
+/*
+ * Normal polarity throughout, so a pulse width of half the period is a real
+ * 50% high time. The board default for pwm0 used nordic,invert for its
+ * active-low LEDs; that mapping is replaced entirely.
+ */
+&pinctrl {
+	/* a side, groups 1-4 */
+	pwm0_app_default: pwm0_app_default {
+		group1 {
+			psels = <NRF_PSEL(PWM_OUT0, 0, 6)>,
+				<NRF_PSEL(PWM_OUT1, 0, 8)>,
+				<NRF_PSEL(PWM_OUT2, 1, 8)>,
+				<NRF_PSEL(PWM_OUT3, 0, 14)>;
+		};
+	};
+
+	pwm0_app_sleep: pwm0_app_sleep {
+		group1 {
+			psels = <NRF_PSEL(PWM_OUT0, 0, 6)>,
+				<NRF_PSEL(PWM_OUT1, 0, 8)>,
+				<NRF_PSEL(PWM_OUT2, 1, 8)>,
+				<NRF_PSEL(PWM_OUT3, 0, 14)>;
+			low-power-enable;
+		};
+	};
+
+	/* a side, groups 5-6 */
+	pwm1_app_default: pwm1_app_default {
+		group1 {
+			psels = <NRF_PSEL(PWM_OUT0, 0, 13)>,
+				<NRF_PSEL(PWM_OUT1, 0, 16)>;
+		};
+	};
+
+	pwm1_app_sleep: pwm1_app_sleep {
+		group1 {
+			psels = <NRF_PSEL(PWM_OUT0, 0, 13)>,
+				<NRF_PSEL(PWM_OUT1, 0, 16)>;
+			low-power-enable;
+		};
+	};
+
+	/* b side, groups 1-4 */
+	pwm2_app_default: pwm2_app_default {
+		group1 {
+			psels = <NRF_PSEL(PWM_OUT0, 0, 15)>,
+				<NRF_PSEL(PWM_OUT1, 0, 17)>,
+				<NRF_PSEL(PWM_OUT2, 0, 20)>,
+				<NRF_PSEL(PWM_OUT3, 0, 24)>;
+		};
+	};
+
+	pwm2_app_sleep: pwm2_app_sleep {
+		group1 {
+			psels = <NRF_PSEL(PWM_OUT0, 0, 15)>,
+				<NRF_PSEL(PWM_OUT1, 0, 17)>,
+				<NRF_PSEL(PWM_OUT2, 0, 20)>,
+				<NRF_PSEL(PWM_OUT3, 0, 24)>;
+			low-power-enable;
+		};
+	};
+
+	/*
+	 * TMP117 temperature sensor on P0.04 (SCL) and P0.05 (SDA). The board
+	 * pulls these nowhere by default; P0.04 is unused and P0.05 is only
+	 * uart0 RTS, which is disabled. External 4.7k pull-ups are fitted, so
+	 * no bias is configured here.
+	 */
+	i2c0_app_default: i2c0_app_default {
+		group1 {
+			psels = <NRF_PSEL(TWIM_SCL, 0, 4)>,
+				<NRF_PSEL(TWIM_SDA, 0, 5)>;
+		};
+	};
+
+	i2c0_app_sleep: i2c0_app_sleep {
+		group1 {
+			psels = <NRF_PSEL(TWIM_SCL, 0, 4)>,
+				<NRF_PSEL(TWIM_SDA, 0, 5)>;
+			low-power-enable;
+		};
+	};
+
+	/* b side, groups 5-6 */
+	pwm3_app_default: pwm3_app_default {
+		group1 {
+			psels = <NRF_PSEL(PWM_OUT0, 0, 25)>,
+				<NRF_PSEL(PWM_OUT1, 0, 26)>;
+		};
+	};
+
+	pwm3_app_sleep: pwm3_app_sleep {
+		group1 {
+			psels = <NRF_PSEL(PWM_OUT0, 0, 25)>,
+				<NRF_PSEL(PWM_OUT1, 0, 26)>;
+			low-power-enable;
+		};
+	};
+};
+
+&pwm0 {
+	status = "okay";
+	pinctrl-0 = <&pwm0_app_default>;
+	pinctrl-1 = <&pwm0_app_sleep>;
+	pinctrl-names = "default", "sleep";
+};
+
+&pwm1 {
+	status = "okay";
+	pinctrl-0 = <&pwm1_app_default>;
+	pinctrl-1 = <&pwm1_app_sleep>;
+	pinctrl-names = "default", "sleep";
+};
+
+&pwm2 {
+	status = "okay";
+	pinctrl-0 = <&pwm2_app_default>;
+	pinctrl-1 = <&pwm2_app_sleep>;
+	pinctrl-names = "default", "sleep";
+};
+
+&pwm3 {
+	status = "okay";
+	pinctrl-0 = <&pwm3_app_default>;
+	pinctrl-1 = <&pwm3_app_sleep>;
+	pinctrl-names = "default", "sleep";
+};
+
+/*
+ * P0.02 / AIN0 measured against the supply: the VDD/4 reference with 1/4 gain
+ * puts full scale at VDD itself, so 4096 counts span 0 V .. VDD.
+ *
+ * This is ratiometric - a divider or bridge fed from VDD reads the same count
+ * regardless of what VDD actually is. The tradeoff is that the millivolt
+ * conversion assumes the nominal supply below, so as VDD droops the reported
+ * millivolts drift even though the raw counts stay correct.
+ *
+ * zephyr,vref-mv is the reference itself, VDD/4 = 3300/4 = 825 mV, and it is
+ * mandatory: adc_raw_to_millivolts_dt() reads it directly for any reference
+ * other than ADC_REF_INTERNAL, and reports 0 mV if it is missing.
+ */
+&adc {
+	status = "okay";
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	channel@0 {
+		reg = <0>;
+		zephyr,gain = "ADC_GAIN_1_4";
+		zephyr,reference = "ADC_REF_VDD_1_4";
+		zephyr,vref-mv = <825>;                  /* VDD/4 at VDD = 3.3 V */
+		zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
+		zephyr,input-positive = <NRF_SAADC_AIN0>; /* P0.02 */
+		zephyr,resolution = <12>;
+	};
+};
+
+&uart0 {
+	status = "disabled";
+};
+
+&uart1 {
+	status = "disabled";
+};
+
+/*
+ * Remapped off its board default of P0.26/P0.27 - P0.26 is a group PWM
+ * output - and onto the TMP117's bus. ADD0 is tied to ground on the
+ * schematic, which selects address 0x48.
+ */
 &i2c0 {
+	compatible = "nordic,nrf-twim";
+	status = "okay";
+	pinctrl-0 = <&i2c0_app_default>;
+	pinctrl-1 = <&i2c0_app_sleep>;
+	pinctrl-names = "default", "sleep";
+	clock-frequency = <I2C_BITRATE_STANDARD>;
+
+	tmp117: tmp117@48 {
+		compatible = "ti,tmp11x";
+		reg = <0x48>;
+	};
+};
+
+&spi1 {
 	status = "disabled";
 };
 

@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -c ' *)",
+      "Bash(PYTHONIOENCODING=utf-8 python -c ' *)",
+      "Bash(python -c \"import PIL; print\\('pillow ok'\\)\")",
+      "Bash(grep -n \"ref_internal\\\\|REF_INTERNAL\\\\|600\" \"C:/ncs/v3.1.1/zephyr/drivers/adc/adc_nrfx_saadc.c\" | head -20)",
+      "Read(//c/ncs/v3.1.1/zephyr/drivers/adc/**)",
+      "Read(//c/ncs/v3.1.1/zephyr/include/zephyr/dt-bindings/adc/**)",
+      "Read(//c/ncs/v3.1.1/zephyr/include/zephyr/drivers/**)",
+      "Bash(grep -n -B4 -A10 \"clamp\\\\|< 0\" \"C:/ncs/v3.1.1/zephyr/drivers/adc/adc_nrfx_saadc.c\" | grep -A10 -B4 -i \"negative\\\\|clamp\" | head -30)",
+      "PowerShell(python \"C:\\\\Users\\\\masad\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\c--Users-masad-Desktop-MHData-Repos-glucopatch-firmware\\\\67052354-96dc-430f-a4f4-df89d6e916c8\\\\scratchpad\\\\sim_session.py\")",
+      "Read(//c/ncs/v3.1.1/zephyr/include/zephyr/bluetooth/**)",
+      "Read(//c/ncs/v3.1.1/nrf/subsys/bluetooth/services/**)",
+      "PowerShell($env:PYTHONIOENCODING='utf-8'; python \"C:\\\\Users\\\\masad\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\c--Users-masad-Desktop-MHData-Repos-glucopatch-firmware\\\\67052354-96dc-430f-a4f4-df89d6e916c8\\\\scratchpad\\\\check_gui.py\")"
+    ]
+  }
+}
